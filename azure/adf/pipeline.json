@@ -1,0 +1,57 @@
+{
+  "name": "pl_retailpulse_daily",
+  "properties": {
+    "description": "Run the RetailPulse PySpark lakehouse on Azure Databricks.",
+    "parameters": {
+      "raw_root": {
+        "type": "String"
+      },
+      "lake_root": {
+        "type": "String"
+      },
+      "repo_root": {
+        "type": "String"
+      }
+    },
+    "activities": [
+      {
+        "name": "Build_RetailPulse_Lakehouse",
+        "type": "DatabricksNotebook",
+        "dependsOn": [],
+        "policy": {
+          "timeout": "0.12:00:00",
+          "retry": 1,
+          "retryIntervalInSeconds": 60,
+          "secureOutput": false,
+          "secureInput": false
+        },
+        "userProperties": [],
+        "typeProperties": {
+          "notebookPath": "/Workspace/Users/<your-email>/retailpulse-data-platform/azure/databricks/retailpulse_pipeline",
+          "baseParameters": {
+            "raw_root": {
+              "value": "@pipeline().parameters.raw_root",
+              "type": "Expression"
+            },
+            "lake_root": {
+              "value": "@pipeline().parameters.lake_root",
+              "type": "Expression"
+            },
+            "repo_root": {
+              "value": "@pipeline().parameters.repo_root",
+              "type": "Expression"
+            }
+          }
+        },
+        "linkedServiceName": {
+          "referenceName": "LS_AzureDatabricks_RetailPulse",
+          "type": "LinkedServiceReference"
+        }
+      }
+    ],
+    "annotations": [
+      "retailpulse",
+      "pyspark"
+    ]
+  }
+}
