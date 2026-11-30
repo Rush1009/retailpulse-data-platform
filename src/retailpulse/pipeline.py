@@ -81,12 +81,14 @@ def _source_files(raw_root: str, entity: str) -> list[str] | str:
 def _read_source(
     spark: SparkSession, raw_root: str, entity: str, schema: StructType
 ) -> DataFrame:
-    return (
+    source = (
         spark.read.schema(schema)
         .option("mode", "PERMISSIVE")
         .json(_source_files(raw_root, entity))
-        .withColumn("_source_file", F.input_file_name())
     )
+    if raw_root.startswith(("abfss://", "wasbs://", "s3a://")):
+        return source.withColumn("_source_file", F.col("_metadata.file_path"))
+    return source.withColumn("_source_file", F.input_file_name())
 
 
 def _write_parquet(dataframe: DataFrame, path: str) -> None:
@@ -116,14 +118,18 @@ def run_pipeline(
     gold_root = _join_root(lake_root, "gold")
     quarantine_root = _join_root(lake_root, "quality", "quarantine")
 
-    spark = (
-        SparkSession.builder.appName("RetailPulseLakehouse")
-        .master(os.getenv("SPARK_MASTER", "local[*]"))
-        .config("spark.sql.shuffle.partitions", "8")
-        .config("spark.sql.session.timeZone", "UTC")
-        .getOrCreate()
-    )
-    spark.sparkContext.setLogLevel("WARN")
+    remote_storage = raw_root.startswith(("abfss://", "wasbs://", "s3a://"))
+    if remote_storage:
+        spark = SparkSession.builder.getOrCreate()
+    else:
+        spark = (
+            SparkSession.builder.appName("RetailPulseLakehouse")
+            .master(os.getenv("SPARK_MASTER", "local[*]"))
+            .config("spark.sql.shuffle.partitions", "8")
+            .config("spark.sql.session.timeZone", "UTC")
+            .getOrCreate()
+        )
+        spark.sparkContext.setLogLevel("WARN")
     try:
         customers_raw = _read_source(spark, raw_root, "customers", CUSTOMER_SCHEMA)
         products_raw = _read_source(spark, raw_root, "products", PRODUCT_SCHEMA)
@@ -349,7 +355,8 @@ def run_pipeline(
         LOGGER.info("RetailPulse run complete: %s", metrics)
         return metrics
     finally:
-        spark.stop()
+        if not remote_storage:
+            spark.stop()
 
 
 def main() -> None:
