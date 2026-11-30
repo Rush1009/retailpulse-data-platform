@@ -72,6 +72,8 @@ The generator is seeded by business date. It creates customers, products, and or
 
 The PySpark pipeline also reads and writes ADLS Gen2 paths using `abfss://`. The Azure assets include Bicep for the storage account and Databricks Access Connector, a source-batch uploader that uses Azure identity, a Databricks notebook entry point, and an Azure Data Factory pipeline definition. See [the Azure deployment guide](azure/README.md) for setup and identity steps. Cloud resources are not provisioned by the local Docker workflow.
 
+A serverless Databricks run on the synthetic sample completed in approximately 1 minute 18 seconds, producing 1,971 order-item facts and 204 daily sales rows. Its quality gate passed with an order-item rejection rate of 0.1519%. The gold daily-sales dataset was read back from ADLS in a notebook. A manually triggered Data Factory pipeline then successfully ran the Databricks job in approximately 1 minute 44 seconds.
+
 ## Data products
 
 | Layer | Contents |
@@ -83,7 +85,7 @@ The PySpark pipeline also reads and writes ADLS Gen2 paths using `abfss://`. The
 | `gold/product_performance/` | Units, revenue, and orders by product |
 | `gold/customer_360/` | Lifetime completed-order metrics by customer |
 | `quality/quarantine/` | Invalid records grouped by source entity |
-| `quality/run_metrics.json` | Source, accepted, rejected, and output row counts for the latest run |
+| `quality/run_metrics.json` (local) / `quality/run_metrics/` (ADLS) | Source, accepted, rejected, and output row counts for the latest run |
 
 ## Project decisions and next increments
 
@@ -96,11 +98,11 @@ The PySpark pipeline also reads and writes ADLS Gen2 paths using `abfss://`. The
 ## Naukri resume entry
 
 **RetailPulse — Azure Retail Lakehouse** | Personal Project  
-**Tech:** Azure Data Lake Storage Gen2, Azure Databricks, PySpark, Spark SQL, Azure Data Factory, Unity Catalog, Python, Bicep
+**Tech:** Azure Data Factory, Azure Data Lake Storage Gen2, Azure Databricks, PySpark, Spark SQL, Unity Catalog, Python, Bicep
 
-Built a retail batch lakehouse with ADLS Gen2 landing and curated layers, PySpark transformations on Azure Databricks, and Azure Data Factory orchestration. Added governed storage access using a managed identity, replay-safe daily batches, data-quality gates, quarantine outputs, and run metrics. The repository also provides a local Airflow path for development.
+Built a retail batch lakehouse with ADLS Gen2 landing and curated layers and PySpark transformations on Azure Databricks. Orchestrated a serverless Databricks job using Azure Data Factory and added governed storage access using a managed identity, repeatable synthetic batches, data-quality gates, quarantine outputs, and run metrics. A serverless run produced 1,971 order-item facts and 204 daily sales rows.
 
-Add Azure deployment and measured figures only after you run the Azure path, for example: “Processed **[N]** order-item rows in **[T]** minutes on **[Databricks runtime / cluster size]**; quarantined **[N]** invalid records and produced **[N]** gold rows.” Do not present synthetic volume as production scale.
+The source data is synthetic and the source-batch upload is manual. The Data Factory pipeline was manually triggered; a schedule has not been verified. For interview talking points, see [resume notes](RESUME_NOTES.md).
 
 ## Repository layout
 

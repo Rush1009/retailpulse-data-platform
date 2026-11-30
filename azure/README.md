@@ -7,7 +7,8 @@ The local Docker path remains the quickest way to explore the pipeline. This fol
 ```mermaid
 flowchart LR
     G[Python synthetic batch] --> U[ADLS Gen2 landing]
-    A[Azure Data Factory schedule] --> D[Azure Databricks notebook]
+    A[Azure Data Factory pipeline] --> J[Databricks serverless job]
+    J --> D[Azure Databricks notebook]
     U --> D
     D --> B[ADLS bronze / silver / gold Parquet]
     D --> Q[Quarantine + run metrics]
@@ -58,10 +59,7 @@ The uploader uses `DefaultAzureCredential`, creates the date directory if needed
 ## 3. Configure Databricks
 
 1. Add this project to a Databricks Git folder. The checked-in notebook source is `azure/databricks/retailpulse_pipeline.py`.
-2. Use a Unity Catalog-enabled job cluster that can access the two external locations.
-3. Configure an Azure Databricks linked service in Data Factory named `LS_AzureDatabricks_RetailPulse`, targeting the workspace and a new job cluster.
-4. Import `azure/adf/pipeline.json` into the Data Factory authoring flow. Replace the example notebook path with the notebook's path under your Databricks Git folder.
-5. Set pipeline parameters:
+2. Create a Databricks job with a notebook task using serverless compute. Select the notebook in the Git folder and configure these **task parameters**:
 
 ```text
 raw_root  = abfss://landing@<account>.dfs.core.windows.net/retailpulse/raw
@@ -69,7 +67,15 @@ lake_root = abfss://lakehouse@<account>.dfs.core.windows.net/retailpulse
 repo_root = /Workspace/Users/<your-email>/retailpulse-data-platform
 ```
 
-Create a daily schedule trigger in Data Factory for the time zone and run window you want. The ADF activity passes the three parameters to the notebook; the Databricks notebook calls the same Spark pipeline used by local mode. This follows Microsoft's documented Databricks Notebook activity model, including linked services and notebook base parameters: [ADF Databricks Notebook activity](https://learn.microsoft.com/en-us/azure/data-factory/transform-data-databricks-notebook).
+3. Run the Databricks job manually and check its quality gate and row counts.
+4. Add the Data Factory managed identity to the Databricks workspace as an Entra-managed service principal. Grant it `Can Manage Run` on the job. The job's own Run as identity needs access to the notebook, Git folder, and external locations.
+5. In Data Factory, create an Azure Databricks linked service named `LS_AzureDatabricks_RetailPulse` using managed identity and the Serverless option. Test its connection.
+6. Create a pipeline with a Databricks **Job** activity, select the linked service and the existing Databricks job. The job task already supplies the three notebook parameters; remove empty activity parameter rows. Alternatively, adapt `azure/adf/pipeline.json` and provide its `databricks_job_id` pipeline parameter.
+7. Validate and publish the pipeline, then run it once and confirm the activity succeeds. Add a schedule only when needed; this project currently uploads synthetic source batches manually, so scheduling the transformation alone does not generate new input.
+
+Data Factory starts the existing Databricks job and monitors its result. See [ADF Databricks Job activity](https://learn.microsoft.com/en-us/azure/data-factory/transform-data-databricks-job).
+
+To explore the resulting datasets, open `azure/databricks/retailpulse_analysis.py` in the Databricks Git folder, run its first cell, and set the `lake_root` widget to the ADLS lakehouse root. Run the remaining cells to display daily sales, revenue by category, and the ten products with the highest completed-sales revenue.
 
 ## Resume wording after you deploy and run it
 
