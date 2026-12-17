@@ -1,0 +1,51 @@
+name: RetailPulse CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  run-retail-pipeline:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+          cache: pip
+          cache-dependency-path: requirements.txt
+
+      - name: Set up Java for Spark
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+
+      - name: Install project dependencies
+        run: python -m pip install -r requirements.txt
+
+      - name: Generate a deterministic synthetic batch
+        env:
+          PYTHONPATH: src
+        run: python -m retailpulse.generate --business-date 2026-11-29 --raw-root data/raw
+
+      - name: Run the PySpark lakehouse pipeline
+        env:
+          PYTHONPATH: src
+        run: python -m retailpulse.pipeline --raw-root data/raw --lake-root data/lake
+
+      - name: Confirm pipeline outputs
+        run: |
+          test -d data/lake/bronze
+          test -d data/lake/silver
+          test -d data/lake/gold
