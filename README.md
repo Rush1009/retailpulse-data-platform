@@ -1,7 +1,7 @@
 [![RetailPulse CI](https://github.com/Rush1009/retailpulse-data-platform/actions/workflows/ci.yml/badge.svg)](https://github.com/Rush1009/retailpulse-data-platform/actions/workflows/ci.yml)
 
 ![Python](https://img.shields.io/badge/Python-3.11-3776AB?logo=python&logoColor=white)
-![PySpark](https://img.shields.io/badge/PySpark- Spark-E25A1C?logo=apachespark&logoColor=white)
+![PySpark](https://img.shields.io/badge/PySpark-Spark-E25A1C?logo=apachespark&logoColor=white)
 ![Azure](https://img.shields.io/badge/Azure-Data%20Platform-0078D4?logo=microsoftazure&logoColor=white)
 ![Infrastructure](https://img.shields.io/badge/Infrastructure-Bicep-0078D4)
 
